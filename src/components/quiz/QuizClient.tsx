@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Clock, LoaderCircle } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -87,26 +87,30 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   
   const handleAnswerSelect = (optionIndex: number) => {
     if (isTimeUp || isPending) return;
+    
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
-  };
 
-  const handleNext = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-    }
-  };
+    const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
-  const handlePrevious = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(currentQuestionIndex - 1);
-    }
-  };
-
-  const handleSubmit = () => {
-    if (!isPending) {
-      formRef.current?.requestSubmit();
-    }
+    setTimeout(() => {
+      if (isLastQuestion) {
+        if (formRef.current) {
+          // Manually create and set the hidden input value before submitting
+          const input = formRef.current.querySelector('input[name="answers"]') as HTMLInputElement;
+          if (input) {
+              const updatedCollectedAnswers = Object.entries(newAnswers).map(([questionId, selectedOption]) => ({
+                questionId: parseInt(questionId, 10),
+                selectedOption,
+            }));
+            input.value = JSON.stringify(updatedCollectedAnswers);
+          }
+          formRef.current.requestSubmit();
+        }
+      } else {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+      }
+    }, 300); // 300ms delay for better UX
   };
 
   if (!hydrated) {
@@ -183,7 +187,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                     </div>
                   ))}
                 </RadioGroup>
-                 {isPending && !isTimeUp && (
+                 {isPending && (
                     <div className="flex items-center justify-center mt-6 text-muted-foreground">
                         <LoaderCircle className="animate-spin mr-2" />
                         Submitting...
@@ -192,25 +196,13 @@ export function QuizClient({ questions }: { questions: Question[] }) {
               </CardContent>
             </motion.div>
           </AnimatePresence>
-          <CardFooter className="flex justify-between mt-6">
-            <Button
-              variant="outline"
-              onClick={handlePrevious}
-              disabled={currentQuestionIndex === 0 || isPending}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Previous
-            </Button>
-            {currentQuestionIndex < questions.length - 1 ? (
-              <Button onClick={handleNext} disabled={isPending}>
-                Next
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            ) : (
-              <Button onClick={handleSubmit} disabled={isPending} className="bg-green-600 hover:bg-green-700">
-                {isPending ? <><LoaderCircle className="animate-spin mr-2" /> Submitting...</> : 'Submit Quiz'}
-              </Button>
-            )}
+          <CardFooter className="flex justify-center mt-6 h-10">
+              {isPending && !isTimeUp && (
+                  <div className="flex items-center justify-center text-muted-foreground">
+                      <LoaderCircle className="animate-spin mr-2" />
+                      Submitting...
+                  </div>
+              )}
           </CardFooter>
         </form>
       </Card>
