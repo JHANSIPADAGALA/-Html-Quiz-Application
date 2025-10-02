@@ -23,7 +23,7 @@ export async function getQuizQuestions() {
   return shuffledQuestions;
 }
 
-export async function submitQuiz(formData: FormData) {
+export async function submitQuiz(prevState: any, formData: FormData) {
   const answers: Answer[] = JSON.parse(formData.get('answers') as string);
   const totalQuestions = questions.length;
 

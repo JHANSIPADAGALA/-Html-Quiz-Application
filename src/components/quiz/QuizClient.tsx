@@ -24,7 +24,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [timeLeft, setTimeLeft] = useState(QUIZ_DURATION_MINUTES * 60);
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, isPending] = useActionState(submitQuiz, undefined);
+  const [state, formAction, isPending] = useActionState(submitQuiz, null);
 
   useEffect(() => {
     setHydrated(true);
