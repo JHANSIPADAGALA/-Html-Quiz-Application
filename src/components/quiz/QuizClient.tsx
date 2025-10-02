@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, Clock, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, LoaderCircle } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -93,7 +93,19 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   const handleAnswerSelect = (optionIndex: number) => {
     if (isTimeUp) return;
-    setAnswers({ ...answers, [currentQuestion.id]: optionIndex });
+    const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
+    setAnswers(newAnswers);
+
+    if (currentQuestionIndex === questions.length - 1) {
+        // Automatically submit when the last question is answered
+        const collectedAnswers = Object.entries(newAnswers).map(([questionId, selectedOption]) => ({
+            questionId: parseInt(questionId, 10),
+            selectedOption,
+        }));
+        const formData = new FormData();
+        formData.append('answers', JSON.stringify(collectedAnswers));
+        formAction(formData);
+    }
   };
 
   if (!hydrated) {
@@ -153,7 +165,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                   value={answers[currentQuestion.id]?.toString()}
                   onValueChange={(value) => handleAnswerSelect(parseInt(value))}
                   className="grid grid-cols-1 md:grid-cols-2 gap-4"
-                  disabled={isTimeUp}
+                  disabled={isTimeUp || isPending}
                 >
                   {currentQuestion.options.map((option, index) => (
                     <div key={index}>
@@ -162,13 +174,19 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                         htmlFor={`q${currentQuestion.id}-o${index}`}
                         className={`flex items-center p-4 rounded-lg border-2 transition-all cursor-pointer text-base
                           ${answers[currentQuestion.id] === index ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}
-                          ${isTimeUp ? 'cursor-not-allowed opacity-60' : ''}`}
+                          ${isTimeUp || isPending ? 'cursor-not-allowed opacity-60' : ''}`}
                       >
                         {option}
                       </Label>
                     </div>
                   ))}
                 </RadioGroup>
+                 {isPending && (
+                    <div className="flex items-center justify-center mt-6 text-muted-foreground">
+                        <LoaderCircle className="animate-spin mr-2" />
+                        Submitting...
+                    </div>
+                )}
               </CardContent>
             </motion.div>
           </AnimatePresence>
@@ -176,17 +194,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
             <Button variant="outline" onClick={handlePrevious} disabled={currentQuestionIndex === 0 || isPending || isTimeUp}>
               <ArrowLeft className="mr-2 h-4 w-4" /> Previous
             </Button>
-            {currentQuestionIndex === questions.length - 1 ? (
-              <Button
-                type="submit"
-                size="lg"
-                className="bg-accent hover:bg-accent/90 text-accent-foreground"
-                disabled={isPending}
-              >
-                {isPending ? <LoaderCircle className="animate-spin mr-2" /> : <Check className="mr-2 h-4 w-4" />}
-                Submit
-              </Button>
-            ) : (
+            {currentQuestionIndex < questions.length - 1 && (
               <Button onClick={handleNext} disabled={currentQuestionIndex === questions.length - 1 || isPending || isTimeUp}>
                 Next <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
