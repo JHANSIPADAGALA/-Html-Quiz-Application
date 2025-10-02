@@ -4,18 +4,19 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, LoaderCircle } from 'lucide-react';
+import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -27,9 +28,9 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const [timeLeft, setTimeLeft] = useState(QUIZ_DURATION_MINUTES * 60);
   const formRef = useRef<HTMLFormElement>(null);
   const [isTimeUp, setIsTimeUp] = useState(false);
-  
-  const [state, formAction, isPending] = useActionState(submitQuiz, null);
 
+  const [state, formAction, isPending] = useActionState(submitQuiz, null);
+  
   const currentQuestion = useMemo(() => questions[currentQuestionIndex], [questions, currentQuestionIndex]);
   const isLastQuestion = useMemo(() => currentQuestionIndex === questions.length - 1, [currentQuestionIndex, questions.length]);
 
@@ -48,11 +49,11 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     }
   }, [hydrated, router]);
 
-  useEffect(() => {
-    if ((isTimeUp || (isLastQuestion && answers[currentQuestion.id] !== undefined)) && !isPending) {
+   useEffect(() => {
+    if (isTimeUp && !isPending) {
         formRef.current?.requestSubmit();
     }
-  }, [isTimeUp, isPending, isLastQuestion, answers, currentQuestion]);
+  }, [isTimeUp, isPending]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -90,13 +91,25 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
-
-    setTimeout(() => {
-      if (!isLastQuestion) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      }
-    }, 300); // Short delay for user to see their selection
   };
+
+  const handleNext = () => {
+    if (!isLastQuestion) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!isPending) {
+      formRef.current?.requestSubmit();
+    }
+  }
 
   if (!hydrated) {
     return <QuizSkeleton />;
@@ -176,6 +189,26 @@ export function QuizClient({ questions }: { questions: Question[] }) {
             </motion.div>
           </AnimatePresence>
         </form>
+         <CardFooter className="flex justify-between mt-6">
+          <Button
+            variant="outline"
+            onClick={handlePrevious}
+            disabled={currentQuestionIndex === 0 || isPending}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Previous
+          </Button>
+          {!isLastQuestion ? (
+            <Button onClick={handleNext} disabled={isPending}>
+              Next
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          ) : (
+            <Button onClick={handleSubmit} disabled={isPending} className="bg-accent hover:bg-accent/90">
+              {isPending ? <LoaderCircle className="animate-spin" /> : 'Submit'}
+            </Button>
+          )}
+        </CardFooter>
       </Card>
     </>
   );
