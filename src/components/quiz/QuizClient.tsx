@@ -93,7 +93,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
     }
   };
 
@@ -101,17 +101,6 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     if (isTimeUp) return;
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
-
-    if (currentQuestionIndex === questions.length - 1) {
-        // Automatically submit when the last question is answered
-        const collectedAnswers = Object.entries(newAnswers).map(([questionId, selectedOption]) => ({
-            questionId: parseInt(questionId, 10),
-            selectedOption,
-        }));
-        const formData = new FormData();
-        formData.append('answers', JSON.stringify(collectedAnswers));
-        formAction(formData);
-    }
   };
 
   if (!hydrated) {
@@ -134,7 +123,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Time's Up!</AlertDialogTitle>
             <AlertDialogDescription>
-              Your time for the quiz has expired. Submitting your answers...
+              Your time for the quiz has expired. Your answers will be submitted automatically.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -201,9 +190,13 @@ export function QuizClient({ questions }: { questions: Question[] }) {
             <Button variant="outline" onClick={handlePrevious} disabled={currentQuestionIndex === 0 || isPending || isTimeUp}>
               <ArrowLeft className="mr-2 h-4 w-4" /> Previous
             </Button>
-            {currentQuestionIndex < questions.length - 1 && (
-              <Button onClick={handleNext} disabled={currentQuestionIndex === questions.length - 1 || isPending || isTimeUp}>
+            {currentQuestionIndex < questions.length - 1 ? (
+              <Button onClick={handleNext} disabled={isPending || isTimeUp}>
                 Next <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button type="submit" disabled={isPending || isTimeUp}>
+                {isPending ? 'Submitting...' : 'Submit Quiz'}
               </Button>
             )}
           </CardFooter>
