@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, LoaderCircle } from 'lucide-react';
+import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -16,7 +16,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
-import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -88,30 +88,26 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const handleAnswerSelect = (optionIndex: number) => {
     if (isTimeUp || isPending) return;
     
-    const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
-    setAnswers(newAnswers);
-
-    const isLastQuestion = currentQuestionIndex === questions.length - 1;
-
-    setTimeout(() => {
-      if (isLastQuestion) {
-        if (formRef.current) {
-          // Manually create and set the hidden input value before submitting
-          const input = formRef.current.querySelector('input[name="answers"]') as HTMLInputElement;
-          if (input) {
-              const updatedCollectedAnswers = Object.entries(newAnswers).map(([questionId, selectedOption]) => ({
-                questionId: parseInt(questionId, 10),
-                selectedOption,
-            }));
-            input.value = JSON.stringify(updatedCollectedAnswers);
-          }
-          formRef.current.requestSubmit();
-        }
-      } else {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      }
-    }, 300); // 300ms delay for better UX
+    setAnswers({ ...answers, [currentQuestion.id]: optionIndex });
   };
+
+  const handleNext = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (formRef.current) {
+        formRef.current.requestSubmit();
+    }
+  }
 
   if (!hydrated) {
     return <QuizSkeleton />;
@@ -125,6 +121,8 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     questionId: parseInt(questionId, 10),
     selectedOption,
   }));
+
+  const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
   return (
     <>
@@ -196,12 +194,33 @@ export function QuizClient({ questions }: { questions: Question[] }) {
               </CardContent>
             </motion.div>
           </AnimatePresence>
-          <CardFooter className="flex justify-center mt-6 h-10">
-              {isPending && !isTimeUp && (
-                  <div className="flex items-center justify-center text-muted-foreground">
-                      <LoaderCircle className="animate-spin mr-2" />
-                      Submitting...
-                  </div>
+          <CardFooter className="flex justify-between mt-6">
+              <Button
+                variant="outline"
+                onClick={handlePrevious}
+                disabled={currentQuestionIndex === 0 || isPending}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Previous
+              </Button>
+              {isLastQuestion ? (
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isPending}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                   {isPending ? (
+                        <>
+                            <LoaderCircle className="animate-spin mr-2" />
+                            Submitting...
+                        </>
+                    ) : 'Submit Quiz'}
+                </Button>
+              ) : (
+                <Button onClick={handleNext} disabled={isPending}>
+                  Next
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
               )}
           </CardFooter>
         </form>
