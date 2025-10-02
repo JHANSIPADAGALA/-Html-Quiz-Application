@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, LoaderCircle } from 'lucide-react';
+import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -87,19 +87,26 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   
   const handleAnswerSelect = (optionIndex: number) => {
     if (isTimeUp || isPending) return;
-
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
+  };
 
-    // Automatically move to the next question after a short delay
-    setTimeout(() => {
-      if (currentQuestionIndex < questions.length - 1) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      } else {
-        // If it's the last question, submit the form
-        formRef.current?.requestSubmit();
-      }
-    }, 300); // 300ms delay for user to see their selection
+  const handleNext = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!isPending) {
+      formRef.current?.requestSubmit();
+    }
   };
 
   if (!hydrated) {
@@ -185,12 +192,25 @@ export function QuizClient({ questions }: { questions: Question[] }) {
               </CardContent>
             </motion.div>
           </AnimatePresence>
-          <CardFooter className="flex justify-center mt-6">
-             {currentQuestionIndex === questions.length - 1 && !isTimeUp && (
-                <p className="text-sm text-muted-foreground">
-                    The quiz will be submitted automatically after your final answer.
-                </p>
-             )}
+          <CardFooter className="flex justify-between mt-6">
+            <Button
+              variant="outline"
+              onClick={handlePrevious}
+              disabled={currentQuestionIndex === 0 || isPending}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Previous
+            </Button>
+            {currentQuestionIndex < questions.length - 1 ? (
+              <Button onClick={handleNext} disabled={isPending}>
+                Next
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button onClick={handleSubmit} disabled={isPending} className="bg-green-600 hover:bg-green-700">
+                {isPending ? <><LoaderCircle className="animate-spin mr-2" /> Submitting...</> : 'Submit Quiz'}
+              </Button>
+            )}
           </CardFooter>
         </form>
       </Card>
