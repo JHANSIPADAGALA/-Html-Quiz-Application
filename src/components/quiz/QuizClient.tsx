@@ -16,6 +16,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -26,6 +27,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [timeLeft, setTimeLeft] = useState(QUIZ_DURATION_MINUTES * 60);
   const formRef = useRef<HTMLFormElement>(null);
+  const [isTimeUp, setIsTimeUp] = useState(false);
   
   // The first argument to useActionState is the action function.
   // The second argument is the initial state.
@@ -51,7 +53,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
       setTimeLeft((prevTime) => {
         if (prevTime <= 1) {
           clearInterval(timer);
-          formRef.current?.requestSubmit();
+          setIsTimeUp(true);
           return 0;
         }
         return prevTime - 1;
@@ -92,6 +94,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   };
 
   const handleAnswerSelect = (optionIndex: number) => {
+    if (isTimeUp) return;
     setAnswers({ ...answers, [currentQuestion.id]: optionIndex });
   };
 
@@ -109,71 +112,90 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   }));
 
   return (
-    <Card className="w-full max-w-2xl shadow-2xl">
-      <CardHeader>
-        <div className="flex justify-between items-center mb-4">
-          <CardTitle>Question {currentQuestionIndex + 1}/{questions.length}</CardTitle>
-          <div className="flex items-center gap-2 text-lg font-medium text-destructive">
-            <Clock className="h-5 w-5" />
-            <span>{formattedTime}</span>
+    <>
+      <AlertDialog open={isTimeUp}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Time's Up!</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your time for the quiz has expired. Please submit your answers to see your results.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+             <AlertDialogAction onClick={() => formRef.current?.requestSubmit()}>
+               Submit Quiz
+             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <Card className="w-full max-w-2xl shadow-2xl">
+        <CardHeader>
+          <div className="flex justify-between items-center mb-4">
+            <CardTitle>Question {currentQuestionIndex + 1}/{questions.length}</CardTitle>
+            <div className="flex items-center gap-2 text-lg font-medium text-destructive">
+              <Clock className="h-5 w-5" />
+              <span>{formattedTime}</span>
+            </div>
           </div>
-        </div>
-        <Progress value={progress} className="w-full" />
-      </CardHeader>
-      <form ref={formRef} action={formAction}>
-        <input type="hidden" name="answers" value={JSON.stringify(collectedAnswers)} />
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentQuestionIndex}
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.3 }}
-          >
-            <CardContent className="min-h-[250px]">
-              <p className="text-xl font-semibold mb-6">{currentQuestion.question}</p>
-              <RadioGroup
-                value={answers[currentQuestion.id]?.toString()}
-                onValueChange={(value) => handleAnswerSelect(parseInt(value))}
-                className="grid grid-cols-1 md:grid-cols-2 gap-4"
-              >
-                {currentQuestion.options.map((option, index) => (
-                  <div key={index}>
-                     <RadioGroupItem value={index.toString()} id={`q${currentQuestion.id}-o${index}`} className="sr-only" />
-                    <Label
-                      htmlFor={`q${currentQuestion.id}-o${index}`}
-                      className={`flex items-center p-4 rounded-lg border-2 transition-all cursor-pointer text-base
-                        ${answers[currentQuestion.id] === index ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}
-                    >
-                      {option}
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </CardContent>
-          </motion.div>
-        </AnimatePresence>
-        <CardFooter className="flex justify-between mt-6">
-          <Button variant="outline" onClick={handlePrevious} disabled={currentQuestionIndex === 0 || isPending}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Previous
-          </Button>
-          {currentQuestionIndex === questions.length - 1 ? (
-            <Button
-              type="submit"
-              size="lg"
-              className="bg-accent hover:bg-accent/90 text-accent-foreground"
-              disabled={isPending}
+          <Progress value={progress} className="w-full" />
+        </CardHeader>
+        <form ref={formRef} action={formAction}>
+          <input type="hidden" name="answers" value={JSON.stringify(collectedAnswers)} />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentQuestionIndex}
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -50 }}
+              transition={{ duration: 0.3 }}
             >
-              {isPending ? <LoaderCircle className="animate-spin mr-2" /> : <Check className="mr-2 h-4 w-4" />}
-              Submit
+              <CardContent className="min-h-[250px]">
+                <p className="text-xl font-semibold mb-6">{currentQuestion.question}</p>
+                <RadioGroup
+                  value={answers[currentQuestion.id]?.toString()}
+                  onValueChange={(value) => handleAnswerSelect(parseInt(value))}
+                  className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                  disabled={isTimeUp}
+                >
+                  {currentQuestion.options.map((option, index) => (
+                    <div key={index}>
+                       <RadioGroupItem value={index.toString()} id={`q${currentQuestion.id}-o${index}`} className="sr-only" />
+                      <Label
+                        htmlFor={`q${currentQuestion.id}-o${index}`}
+                        className={`flex items-center p-4 rounded-lg border-2 transition-all cursor-pointer text-base
+                          ${answers[currentQuestion.id] === index ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}
+                          ${isTimeUp ? 'cursor-not-allowed opacity-60' : ''}`}
+                      >
+                        {option}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </CardContent>
+            </motion.div>
+          </AnimatePresence>
+          <CardFooter className="flex justify-between mt-6">
+            <Button variant="outline" onClick={handlePrevious} disabled={currentQuestionIndex === 0 || isPending || isTimeUp}>
+              <ArrowLeft className="mr-2 h-4 w-4" /> Previous
             </Button>
-          ) : (
-            <Button onClick={handleNext} disabled={currentQuestionIndex === questions.length - 1 || isPending}>
-              Next <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          )}
-        </CardFooter>
-      </form>
-    </Card>
+            {currentQuestionIndex === questions.length - 1 ? (
+              <Button
+                type="submit"
+                size="lg"
+                className="bg-accent hover:bg-accent/90 text-accent-foreground"
+                disabled={isPending}
+              >
+                {isPending ? <LoaderCircle className="animate-spin mr-2" /> : <Check className="mr-2 h-4 w-4" />}
+                Submit
+              </Button>
+            ) : (
+              <Button onClick={handleNext} disabled={currentQuestionIndex === questions.length - 1 || isPending || isTimeUp}>
+                Next <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            )}
+          </CardFooter>
+        </form>
+      </Card>
+    </>
   );
 }
