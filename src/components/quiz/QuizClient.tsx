@@ -40,8 +40,8 @@ export function QuizClient({ questions }: { questions: Question[] }) {
       const quizTakerEmail = localStorage.getItem('quizTakerEmail');
       const completedData = localStorage.getItem(`quizCompleted_${quizTakerEmail}`);
       if (completedData) {
-        const { score, total } = JSON.parse(completedData);
-        router.replace(`/quiz/results?score=${score}&total=${total}&stale=true`);
+        const { score, total, answers } = JSON.parse(completedData);
+        router.replace(`/quiz/results?score=${score}&total=${total}&answers=${encodeURIComponent(JSON.stringify(answers))}&stale=true`);
       }
     }
   }, [hydrated, router]);
