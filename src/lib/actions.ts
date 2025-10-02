@@ -24,7 +24,9 @@ export async function getQuizQuestions() {
 }
 
 export async function submitQuiz(prevState: any, formData: FormData) {
-  const answers: Answer[] = JSON.parse(formData.get('answers') as string);
+  const answersData = formData.get('answers');
+  const answers: Answer[] = answersData ? JSON.parse(answersData as string) : [];
+
   const totalQuestions = questions.length;
 
   if (!answers || answers.length === 0) {
