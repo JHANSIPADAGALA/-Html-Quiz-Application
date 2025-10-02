@@ -16,7 +16,6 @@ import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -88,19 +87,18 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const handleAnswerSelect = (optionIndex: number) => {
     if (isTimeUp || isPending) return;
     
-    setAnswers({ ...answers, [currentQuestion.id]: optionIndex });
-  };
+    const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
+    setAnswers(newAnswers);
 
-  const handleNext = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-    }
-  };
+    const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
-  const handlePrevious = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(currentQuestionIndex - 1);
-    }
+    setTimeout(() => {
+      if (isLastQuestion) {
+        formRef.current?.requestSubmit();
+      } else {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+      }
+    }, 300); // 300ms delay for better UX
   };
 
   if (!hydrated) {
@@ -115,8 +113,6 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     questionId: parseInt(questionId, 10),
     selectedOption,
   }));
-
-  const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
   return (
     <>
@@ -189,23 +185,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
             </motion.div>
           </AnimatePresence>
           <CardFooter className="flex justify-between mt-6">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handlePrevious}
-              disabled={currentQuestionIndex === 0 || isPending}
-            >
-              Previous
-            </Button>
-            {isLastQuestion ? (
-              <Button type="submit" disabled={isPending}>
-                {isPending ? <><LoaderCircle className="animate-spin mr-2" /> Submitting...</> : 'Submit'}
-              </Button>
-            ) : (
-              <Button type="button" onClick={handleNext} disabled={isPending}>
-                Next
-              </Button>
-            )}
+            {/* Navigation buttons are removed for automatic progression */}
           </CardFooter>
         </form>
       </Card>
