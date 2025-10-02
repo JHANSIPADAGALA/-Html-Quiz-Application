@@ -47,6 +47,12 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   }, [hydrated, router]);
 
   useEffect(() => {
+    if (isTimeUp) {
+      formRef.current?.requestSubmit();
+    }
+  }, [isTimeUp]);
+
+  useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((prevTime) => {
         if (prevTime <= 1) {
@@ -87,7 +93,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(currentQuestionIndex - 1);
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
     }
   };
 
@@ -123,18 +129,19 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   return (
     <>
-      <AlertDialog open={isTimeUp}>
+      <AlertDialog open={isTimeUp && !isPending}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Time's Up!</AlertDialogTitle>
             <AlertDialogDescription>
-              Your time for the quiz has expired. Please submit your answers to see your results.
+              Your time for the quiz has expired. Submitting your answers...
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-             <AlertDialogAction onClick={() => formRef.current?.requestSubmit()}>
-               Submit Quiz
-             </AlertDialogAction>
+             <div className="flex items-center justify-center w-full">
+                <LoaderCircle className="animate-spin mr-2" />
+                Please wait.
+             </div>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
