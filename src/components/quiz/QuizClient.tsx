@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, LoaderCircle } from 'lucide-react';
+import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -90,26 +91,18 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     if (isTimeUp || isPending) return;
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
+  };
 
-    setTimeout(() => {
-      if (isLastQuestion) {
-        // Automatically submit on the last question
-        if (formRef.current) {
-            // we need to update the hidden input value before submitting
-            const hiddenInput = formRef.current.elements.namedItem('answers') as HTMLInputElement;
-            if (hiddenInput) {
-                const collected = Object.entries(newAnswers).map(([questionId, selectedOption]) => ({
-                    questionId: parseInt(questionId, 10),
-                    selectedOption,
-                  }));
-                hiddenInput.value = JSON.stringify(collected);
-            }
-            formRef.current.requestSubmit();
-        }
-      } else {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      }
-    }, 300); // 300ms delay to show selection
+  const handleNext = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
   };
   
   if (!hydrated) {
@@ -189,14 +182,32 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                  {isPending && (
                     <div className="flex items-center justify-center mt-6 text-muted-foreground">
                         <LoaderCircle className="animate-spin mr-2" />
-                        {isLastQuestion ? 'Submitting...' : 'Loading next question...'}
+                        Submitting...
                     </div>
                 )}
               </CardContent>
             </motion.div>
           </AnimatePresence>
-          <CardFooter className="flex justify-between mt-6 h-10">
-            {/* Footer is kept for layout consistency, but buttons are removed */}
+          <CardFooter className="flex justify-between mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePrevious}
+              disabled={currentQuestionIndex === 0 || isPending}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Previous
+            </Button>
+            {!isLastQuestion ? (
+              <Button type="button" onClick={handleNext} disabled={isPending}>
+                Next
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button type="submit" disabled={isPending} className="bg-accent hover:bg-accent/90">
+                {isPending ? <LoaderCircle className="animate-spin" /> : 'Submit Quiz'}
+              </Button>
+            )}
           </CardFooter>
         </form>
       </Card>
