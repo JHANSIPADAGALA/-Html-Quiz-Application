@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -87,27 +88,19 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const handleAnswerSelect = (optionIndex: number) => {
     if (isTimeUp || isPending) return;
     
-    const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
-    setAnswers(newAnswers);
+    setAnswers({ ...answers, [currentQuestion.id]: optionIndex });
+  };
 
-    setTimeout(() => {
-      const isLastQuestion = currentQuestionIndex === questions.length - 1;
-      if (isLastQuestion) {
-        if (formRef.current) {
-          const collected = Object.entries(newAnswers).map(([questionId, selectedOption]) => ({
-            questionId: parseInt(questionId, 10),
-            selectedOption,
-          }));
-          const answersInput = formRef.current.elements.namedItem('answers') as HTMLInputElement;
-          if (answersInput) {
-            answersInput.value = JSON.stringify(collected);
-          }
-          formRef.current.requestSubmit();
-        }
-      } else {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      }
-    }, 300); // Small delay for UX
+  const handleNext = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
   };
 
   if (!hydrated) {
@@ -122,6 +115,8 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     questionId: parseInt(questionId, 10),
     selectedOption,
   }));
+
+  const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
   return (
     <>
@@ -193,8 +188,24 @@ export function QuizClient({ questions }: { questions: Question[] }) {
               </CardContent>
             </motion.div>
           </AnimatePresence>
-          <CardFooter className="flex justify-between mt-6 h-10">
-            {/* Footer is kept for layout consistency, but buttons are removed */}
+          <CardFooter className="flex justify-between mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePrevious}
+              disabled={currentQuestionIndex === 0 || isPending}
+            >
+              Previous
+            </Button>
+            {isLastQuestion ? (
+              <Button type="submit" disabled={isPending}>
+                {isPending ? <><LoaderCircle className="animate-spin mr-2" /> Submitting...</> : 'Submit'}
+              </Button>
+            ) : (
+              <Button type="button" onClick={handleNext} disabled={isPending}>
+                Next
+              </Button>
+            )}
           </CardFooter>
         </form>
       </Card>
