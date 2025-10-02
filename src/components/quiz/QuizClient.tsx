@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Clock, LoaderCircle, ArrowLeft, ArrowRight, ShieldAlert } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -28,6 +28,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const [timeLeft, setTimeLeft] = useState(QUIZ_DURATION_MINUTES * 60);
   const formRef = useRef<HTMLFormElement>(null);
   const [isTimeUp, setIsTimeUp] = useState(false);
+  const [showExitAlert, setShowExitAlert] = useState(false);
 
   const [state, formAction, isPending] = useActionState(submitQuiz, null);
   
@@ -50,10 +51,10 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   }, [hydrated, router]);
 
    useEffect(() => {
-    if (isTimeUp && !isPending) {
+    if ((isTimeUp || showExitAlert) && !isPending) {
         formRef.current?.requestSubmit();
     }
-  }, [isTimeUp, isPending]);
+  }, [isTimeUp, showExitAlert, isPending]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -73,16 +74,24 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     const preventRightClick = (e: MouseEvent) => e.preventDefault();
     const preventCopyPaste = (e: ClipboardEvent) => e.preventDefault();
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && !isPending && !state) {
+        setShowExitAlert(true);
+      }
+    };
+
     document.addEventListener('contextmenu', preventRightClick);
     document.addEventListener('copy', preventCopyPaste);
     document.addEventListener('paste', preventCopyPaste);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       document.removeEventListener('contextmenu', preventRightClick);
       document.removeEventListener('copy', preventCopyPaste);
       document.removeEventListener('paste', preventCopyPaste);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, []);
+  }, [isPending, state]);
 
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex, questions.length]);
   
@@ -126,12 +135,24 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   return (
     <>
-       <AlertDialog open={(isTimeUp || isPending) && !state}>
+       <AlertDialog open={(isTimeUp || showExitAlert || isPending) && !state}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{isTimeUp ? "Time's Up!" : "Submitting Quiz"}</AlertDialogTitle>
+            <AlertDialogTitle>
+                {isTimeUp && "Time's Up!"}
+                {showExitAlert && (
+                  <div className='flex items-center gap-2'>
+                    <ShieldAlert className="h-6 w-6 text-destructive" />
+                    Rule Violation
+                  </div>
+                )}
+                {!isTimeUp && !showExitAlert && 'Submitting Quiz'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {isTimeUp ? "Your time for the quiz has expired." : "You've completed the quiz!"} Your answers are being submitted.
+              {isTimeUp && "Your time for the quiz has expired."}
+              {showExitAlert && "You have switched tabs, which is not permitted during the quiz."}
+              {!isTimeUp && !showExitAlert && "You've completed the quiz!"}
+              {' '}Your answers are being submitted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -169,7 +190,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                   value={answers[currentQuestion.id]?.toString()}
                   onValueChange={(value) => handleAnswerSelect(parseInt(value))}
                   className="grid grid-cols-1 md:grid-cols-2 gap-4"
-                  disabled={isTimeUp || isPending}
+                  disabled={isTimeUp || isPending || showExitAlert}
                 >
                   {currentQuestion.options.map((option, index) => (
                     <div key={index}>
@@ -178,7 +199,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                         htmlFor={`q${currentQuestion.id}-o${index}`}
                         className={`flex items-center p-4 rounded-lg border-2 transition-all cursor-pointer text-base h-full
                           ${answers[currentQuestion.id] === index ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}
-                          ${isTimeUp || isPending ? 'cursor-not-allowed opacity-60' : ''}`}
+                          ${isTimeUp || isPending || showExitAlert ? 'cursor-not-allowed opacity-60' : ''}`}
                       >
                         {option}
                       </Label>
@@ -193,18 +214,18 @@ export function QuizClient({ questions }: { questions: Question[] }) {
           <Button
             variant="outline"
             onClick={handlePrevious}
-            disabled={currentQuestionIndex === 0 || isPending}
+            disabled={currentQuestionIndex === 0 || isPending || showExitAlert}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Previous
           </Button>
           {!isLastQuestion ? (
-            <Button onClick={handleNext} disabled={isPending}>
+            <Button onClick={handleNext} disabled={isPending || showExitAlert}>
               Next
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={handleSubmit} disabled={isPending} className="bg-accent hover:bg-accent/90">
+            <Button onClick={handleSubmit} disabled={isPending || showExitAlert} className="bg-accent hover:bg-accent/90">
               {isPending ? <LoaderCircle className="animate-spin" /> : 'Submit'}
             </Button>
           )}
