@@ -11,23 +11,26 @@ import { Logo } from '@/components/icons';
 import { ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
+// Simple email validation regex
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function Home() {
-  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
   const handleStartQuiz = () => {
-    if (name.trim().length < 2) {
+    if (!emailRegex.test(email)) {
       toast({
         variant: 'destructive',
         title: 'Validation Error',
-        description: 'Please enter a name with at least 2 characters.',
+        description: 'Please enter a valid email address.',
       });
       return;
     }
     // Clear previous quiz data for a new user
     localStorage.removeItem('quizCompleted');
-    localStorage.setItem('quizTakerName', name);
+    localStorage.setItem('quizTakerEmail', email);
     router.push('/precautions');
   };
 
@@ -46,12 +49,13 @@ export default function Home() {
           <CardContent>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Enter Your Name</Label>
+                <Label htmlFor="email">Enter Your Email ID</Label>
                 <Input
-                  id="name"
-                  placeholder="e.g. Jane Doe"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  id="email"
+                  type="email"
+                  placeholder="e.g. jane.doe@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   onKeyUp={(e) => e.key === 'Enter' && handleStartQuiz()}
                   className="text-base"
                 />

@@ -37,8 +37,8 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   useEffect(() => {
     if (hydrated) {
-      const quizTakerName = localStorage.getItem('quizTakerName');
-      const completedData = localStorage.getItem(`quizCompleted_${quizTakerName}`);
+      const quizTakerEmail = localStorage.getItem('quizTakerEmail');
+      const completedData = localStorage.getItem(`quizCompleted_${quizTakerEmail}`);
       if (completedData) {
         const { score, total } = JSON.parse(completedData);
         router.replace(`/quiz/results?score=${score}&total=${total}&stale=true`);
@@ -47,10 +47,10 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   }, [hydrated, router]);
 
   useEffect(() => {
-    if (isTimeUp) {
-      formRef.current?.requestSubmit();
+    if (isTimeUp && !isPending) {
+        formRef.current?.requestSubmit();
     }
-  }, [isTimeUp]);
+  }, [isTimeUp, isPending]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -129,7 +129,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Time's Up!</AlertDialogTitle>
             <AlertDialogDescription>
-              Your time for the quiz has expired. Your answers will be submitted automatically.
+              Your time for the quiz has expired. Your answers are being submitted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -183,7 +183,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
                     </div>
                   ))}
                 </RadioGroup>
-                 {isPending && (
+                 {isPending && !isTimeUp && (
                     <div className="flex items-center justify-center mt-6 text-muted-foreground">
                         <LoaderCircle className="animate-spin mr-2" />
                         Submitting...

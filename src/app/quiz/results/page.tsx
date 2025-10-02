@@ -12,7 +12,7 @@ import { Award, Home } from 'lucide-react';
 function Results() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const scoreStr = searchParams.get('score');
   const totalStr = searchParams.get('total');
   const isStale = searchParams.get('stale');
@@ -21,12 +21,12 @@ function Results() {
   const total = totalStr ? parseInt(totalStr, 10) : 30;
 
   useEffect(() => {
-    const storedName = localStorage.getItem('quizTakerName');
-    if (storedName) {
-      setName(storedName);
+    const storedEmail = localStorage.getItem('quizTakerEmail');
+    if (storedEmail) {
+      setEmail(storedEmail);
       // Only save to localStorage if it's a new result
       if (scoreStr !== null && totalStr !== null && !isStale) {
-        localStorage.setItem(`quizCompleted_${storedName}`, JSON.stringify({ score, total }));
+        localStorage.setItem(`quizCompleted_${storedEmail}`, JSON.stringify({ score, total }));
       }
     }
   }, [score, total, scoreStr, totalStr, isStale]);
@@ -49,7 +49,7 @@ function Results() {
           <div className="mx-auto bg-primary text-primary-foreground rounded-full h-16 w-16 flex items-center justify-center mb-4">
             <Award className="h-10 w-10" />
           </div>
-          <CardTitle className="text-3xl font-bold">Quiz Complete{name ? `, ${name}`: ''}!</CardTitle>
+          <CardTitle className="text-3xl font-bold">Quiz Complete{email ? `, ${email}`: ''}!</CardTitle>
           {isStale && (
              <CardDescription className="pt-2 text-sm text-amber-600 dark:text-amber-400">
                You have already completed this quiz. Here are your previous results.

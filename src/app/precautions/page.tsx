@@ -10,18 +10,18 @@ import { AlertTriangle, ListChecks, ShieldCheck } from 'lucide-react';
 
 export default function PrecautionsPage() {
   const router = useRouter();
-  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
 
   useEffect(() => {
-    const storedName = localStorage.getItem('quizTakerName');
-    if (!storedName) {
+    const storedEmail = localStorage.getItem('quizTakerEmail');
+    if (!storedEmail) {
       router.replace('/');
     } else {
-      setName(storedName);
+      setEmail(storedEmail);
     }
   }, [router]);
 
-  if (!name) {
+  if (!email) {
     return null; // Or a loading spinner
   }
 
@@ -34,7 +34,7 @@ export default function PrecautionsPage() {
           </div>
           <CardTitle className="text-center text-2xl font-bold">Quiz Precautions</CardTitle>
           <CardDescription className="text-center pt-2">
-            Welcome, {name}! Please read the following instructions carefully before you begin.
+            Welcome, {email}! Please read the following instructions carefully before you begin.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-left">
