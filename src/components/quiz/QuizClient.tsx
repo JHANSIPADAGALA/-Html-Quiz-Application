@@ -9,7 +9,7 @@ import { Clock, LoaderCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -17,6 +17,7 @@ import { QuizSkeleton } from './QuizSkeleton';
 import { useActionState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { CardFooter } from '../ui/card';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -92,7 +93,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
   };
-
+  
   const handleNext = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
@@ -104,7 +105,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
       setCurrentQuestionIndex(currentQuestionIndex - 1);
     }
   };
-  
+
   if (!hydrated) {
     return <QuizSkeleton />;
   }
