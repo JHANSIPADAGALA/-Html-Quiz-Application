@@ -25,6 +25,8 @@ export default function Home() {
       });
       return;
     }
+    // Clear previous quiz data for a new user
+    localStorage.removeItem('quizCompleted');
     localStorage.setItem('quizTakerName', name);
     router.push('/precautions');
   };

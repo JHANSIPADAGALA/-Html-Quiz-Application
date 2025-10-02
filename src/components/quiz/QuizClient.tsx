@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect, useMemo, useRef, useActionState } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Clock, LoaderCircle } from 'lucide-react';
@@ -14,6 +15,7 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
+import { useActionState } from 'react';
 
 const QUIZ_DURATION_MINUTES = 30;
 
@@ -24,6 +26,9 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [timeLeft, setTimeLeft] = useState(QUIZ_DURATION_MINUTES * 60);
   const formRef = useRef<HTMLFormElement>(null);
+  
+  // The first argument to useActionState is the action function.
+  // The second argument is the initial state.
   const [state, formAction, isPending] = useActionState(submitQuiz, null);
 
   useEffect(() => {
@@ -32,7 +37,8 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   useEffect(() => {
     if (hydrated) {
-      const completedData = localStorage.getItem('quizCompleted');
+      const quizTakerName = localStorage.getItem('quizTakerName');
+      const completedData = localStorage.getItem(`quizCompleted_${quizTakerName}`);
       if (completedData) {
         const { score, total } = JSON.parse(completedData);
         router.replace(`/quiz/results?score=${score}&total=${total}&stale=true`);

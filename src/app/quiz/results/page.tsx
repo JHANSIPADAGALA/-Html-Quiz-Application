@@ -1,16 +1,18 @@
+
 'use client';
 
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Home, Award } from 'lucide-react';
+import { Home, Award } from 'lucide-react';
 
 function Results() {
   const searchParams = useSearchParams();
+  const [name, setName] = useState('');
   const scoreStr = searchParams.get('score');
   const totalStr = searchParams.get('total');
   const isStale = searchParams.get('stale');
@@ -19,9 +21,13 @@ function Results() {
   const total = totalStr ? parseInt(totalStr, 10) : 30;
 
   useEffect(() => {
-    // Only save to localStorage if it's a new result, not a stale one from a refresh
-    if (scoreStr !== null && totalStr !== null && !isStale) {
-      localStorage.setItem('quizCompleted', JSON.stringify({ score, total }));
+    const storedName = localStorage.getItem('quizTakerName');
+    if (storedName) {
+      setName(storedName);
+      // Only save to localStorage if it's a new result
+      if (scoreStr !== null && totalStr !== null && !isStale) {
+        localStorage.setItem(`quizCompleted_${storedName}`, JSON.stringify({ score, total }));
+      }
     }
   }, [score, total, scoreStr, totalStr, isStale]);
 
@@ -43,7 +49,7 @@ function Results() {
           <div className="mx-auto bg-primary text-primary-foreground rounded-full h-16 w-16 flex items-center justify-center mb-4">
             <Award className="h-10 w-10" />
           </div>
-          <CardTitle className="text-3xl font-bold">Quiz Complete!</CardTitle>
+          <CardTitle className="text-3xl font-bold">Quiz Complete{name ? `, ${name}`: ''}!</CardTitle>
           {isStale && (
              <CardDescription className="pt-2 text-sm text-amber-600 dark:text-amber-400">
                You have already completed this quiz. Here are your previous results.
