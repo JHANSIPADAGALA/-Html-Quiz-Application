@@ -30,6 +30,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   
   const [state, formAction, isPending] = useActionState(submitQuiz, null);
 
+  const currentQuestion = useMemo(() => questions[currentQuestionIndex], [questions, currentQuestionIndex]);
   const isLastQuestion = useMemo(() => currentQuestionIndex === questions.length - 1, [currentQuestionIndex, questions.length]);
 
   useEffect(() => {
@@ -82,7 +83,6 @@ export function QuizClient({ questions }: { questions: Question[] }) {
     };
   }, []);
 
-  const currentQuestion = useMemo(() => questions[currentQuestionIndex], [questions, currentQuestionIndex]);
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex, questions.length]);
   
   const handleAnswerSelect = (optionIndex: number) => {
