@@ -2,13 +2,11 @@
 'use client';
 
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Home, Award } from 'lucide-react';
+import { Award } from 'lucide-react';
 
 function Results() {
   const searchParams = useSearchParams();
@@ -62,15 +60,6 @@ function Results() {
             <p className="text-lg font-medium text-muted-foreground">That's {percentage.toFixed(0)}%!</p>
           </div>
           <Badge className={`${feedback.color} text-white hover:${feedback.color}`}>{feedback.message}</Badge>
-          
-          <div className="flex w-full justify-center pt-4">
-            <Link href="/">
-              <Button>
-                <Home className="mr-2 h-4 w-4" />
-                Back to Home
-              </Button>
-            </Link>
-          </div>
         </CardContent>
       </Card>
     </main>
