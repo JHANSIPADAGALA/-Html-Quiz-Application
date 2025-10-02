@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Clock, LoaderCircle } from 'lucide-react';
+import { Clock, LoaderCircle } from 'lucide-react';
 
 import type { Question } from '@/lib/definitions';
 import { submitQuiz } from '@/lib/actions';
@@ -85,22 +85,21 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const currentQuestion = useMemo(() => questions[currentQuestionIndex], [questions, currentQuestionIndex]);
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex, questions.length]);
   
-  const handleNext = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-    }
-  };
-
-  const handlePrevious = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(currentQuestionIndex - 1);
-    }
-  };
-
   const handleAnswerSelect = (optionIndex: number) => {
-    if (isTimeUp) return;
+    if (isTimeUp || isPending) return;
+
     const newAnswers = { ...answers, [currentQuestion.id]: optionIndex };
     setAnswers(newAnswers);
+
+    // Automatically move to the next question after a short delay
+    setTimeout(() => {
+      if (currentQuestionIndex < questions.length - 1) {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+      } else {
+        // If it's the last question, submit the form
+        formRef.current?.requestSubmit();
+      }
+    }, 300); // 300ms delay for user to see their selection
   };
 
   if (!hydrated) {
@@ -118,7 +117,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
 
   return (
     <>
-      <AlertDialog open={isTimeUp && !isPending}>
+       <AlertDialog open={isTimeUp && !isPending}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Time's Up!</AlertDialogTitle>
@@ -129,7 +128,7 @@ export function QuizClient({ questions }: { questions: Question[] }) {
           <AlertDialogFooter>
              <div className="flex items-center justify-center w-full">
                 <LoaderCircle className="animate-spin mr-2" />
-                Please wait.
+                Submitting...
              </div>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -186,19 +185,12 @@ export function QuizClient({ questions }: { questions: Question[] }) {
               </CardContent>
             </motion.div>
           </AnimatePresence>
-          <CardFooter className="flex justify-between mt-6">
-            <Button variant="outline" onClick={handlePrevious} disabled={currentQuestionIndex === 0 || isPending || isTimeUp}>
-              <ArrowLeft className="mr-2 h-4 w-4" /> Previous
-            </Button>
-            {currentQuestionIndex < questions.length - 1 ? (
-              <Button onClick={handleNext} disabled={isPending || isTimeUp}>
-                Next <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            ) : (
-              <Button type="submit" disabled={isPending || isTimeUp}>
-                {isPending ? 'Submitting...' : 'Submit Quiz'}
-              </Button>
-            )}
+          <CardFooter className="flex justify-center mt-6">
+             {currentQuestionIndex === questions.length - 1 && !isTimeUp && (
+                <p className="text-sm text-muted-foreground">
+                    The quiz will be submitted automatically after your final answer.
+                </p>
+             )}
           </CardFooter>
         </form>
       </Card>
