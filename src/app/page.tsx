@@ -40,7 +40,7 @@ export default function Home() {
         <Card className="shadow-2xl">
           <CardHeader className="items-center text-center">
             <Logo className="w-20 h-20 mb-4 text-primary" />
-            <CardTitle className="text-3xl font-bold tracking-tight">HTML Quiz Master</CardTitle>
+            <CardTitle className="text-3xl font-bold tracking-tight">HTML Quiz Challenge</CardTitle>
             <CardDescription className="pt-2">
               Test your knowledge of fundamental HTML tags. <br />
               30 questions, 30 minutes. Are you ready?

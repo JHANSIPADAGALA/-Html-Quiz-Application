@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'HTML Quiz Master',
+  title: 'HTML Quiz Challenge',
   description: 'Test your knowledge of basic HTML tags with this interactive quiz!',
 };
 
