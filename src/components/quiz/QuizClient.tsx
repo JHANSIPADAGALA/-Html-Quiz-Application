@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { QuizSkeleton } from './QuizSkeleton';
 
-const QUIZ_DURATION_MINUTES = 10;
+const QUIZ_DURATION_MINUTES = 30;
 
 export function QuizClient({ questions }: { questions: Question[] }) {
   const router = useRouter();

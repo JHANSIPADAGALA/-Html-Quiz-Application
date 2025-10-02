@@ -14,7 +14,7 @@ export default function Home() {
             <CardTitle className="text-3xl font-bold tracking-tight">HTML Quiz Master</CardTitle>
             <CardDescription className="pt-2">
               Test your knowledge of fundamental HTML tags. <br />
-              30 questions, 10 minutes. Are you ready?
+              30 questions, 30 minutes. Are you ready?
             </CardDescription>
           </CardHeader>
           <CardContent>
