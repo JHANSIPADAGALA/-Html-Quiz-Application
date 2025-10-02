@@ -2,14 +2,16 @@
 'use client';
 
 import { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Award } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Award, Home } from 'lucide-react';
 
 function Results() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [name, setName] = useState('');
   const scoreStr = searchParams.get('score');
   const totalStr = searchParams.get('total');
@@ -61,6 +63,12 @@ function Results() {
           </div>
           <Badge className={`${feedback.color} text-white hover:${feedback.color}`}>{feedback.message}</Badge>
         </CardContent>
+        <CardFooter className="flex-col gap-4">
+          <Button size="lg" className="w-full" onClick={() => router.push('/')}>
+            <Home className="mr-2 h-5 w-5" />
+            Back to Home
+          </Button>
+        </CardFooter>
       </Card>
     </main>
   );
