@@ -12,7 +12,7 @@ function shuffle(array: Question[]): Question[] {
   while (currentIndex !== 0) {
     randomIndex = Math.floor(Math.random() * currentIndex);
     currentIndex--;
-    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+    [array[currentIndex], array[randomIndex]] = [array[currentIndex], array[randomIndex]];
   }
 
   return array;
@@ -25,14 +25,14 @@ export async function getQuizQuestions() {
 
 export async function submitQuiz(prevState: any, formData: FormData) {
   const answersData = formData.get('answers');
-  const answers: Answer[] = answersData ? JSON.parse(answersData as string) : [];
-
-  const totalQuestions = questions.length;
-
-  if (!answers || answers.length === 0) {
-    return redirect(`/quiz/results?score=0&total=${totalQuestions}`);
+  
+  if (!answersData || typeof answersData !== 'string' || answersData === '[]') {
+    return redirect(`/quiz/results?score=0&total=${questions.length}&answers=[]`);
   }
 
+  const answers: Answer[] = JSON.parse(answersData);
+
+  const totalQuestions = questions.length;
   const questionMap = new Map(questions.map((q) => [q.id, q.correctAnswer]));
   let correctAnswers = 0;
 
@@ -42,5 +42,6 @@ export async function submitQuiz(prevState: any, formData: FormData) {
     }
   }
 
-  redirect(`/quiz/results?score=${correctAnswers}&total=${totalQuestions}`);
+  const answersParam = encodeURIComponent(JSON.stringify(answers));
+  redirect(`/quiz/results?score=${correctAnswers}&total=${totalQuestions}&answers=${answersParam}`);
 }
