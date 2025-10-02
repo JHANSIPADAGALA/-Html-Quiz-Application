@@ -29,8 +29,6 @@ export function QuizClient({ questions }: { questions: Question[] }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isTimeUp, setIsTimeUp] = useState(false);
   
-  // The first argument to useActionState is the action function.
-  // The second argument is the initial state.
   const [state, formAction, isPending] = useActionState(submitQuiz, null);
 
   useEffect(() => {
